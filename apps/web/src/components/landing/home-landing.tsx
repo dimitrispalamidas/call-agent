@@ -53,6 +53,17 @@ export function HomeLanding() {
 
         <ProductBoard />
       </main>
+      <footer className="mx-auto max-w-6xl px-6 py-8 text-center text-xs text-[var(--muted)]">
+        Built by{" "}
+        <a
+          href="https://www.dimitrispalamidas.com"
+          target="_blank"
+          rel="noopener"
+          className="underline-offset-4 hover:underline hover:text-[var(--ink)] transition-colors"
+        >
+          Dimitris Palamidas
+        </a>
+      </footer>
     </div>
   );
 }
