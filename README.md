@@ -1,89 +1,53 @@
-# CallAgent — Multi-org AI Call Center
+# CallAgent: Multi-Org AI Call Center
 
-Inbound AI phone agents per organization:
+Inbound AI phone agents per organization built end-to-end with **Twilio Media Streams**, **OpenAI Realtime API**, **Next.js**, and **Supabase (pgvector RAG)**.
 
-1. Caller dials the org Twilio number
-2. OpenAI Realtime answers from the org knowledge base
-3. If needed, the call is transferred to a human employee
+- **Live demo:** [call-agent-livid.vercel.app](https://call-agent-livid.vercel.app)
+- **Case study:** [dimitrispalamidas.com/work/callagent](https://www.dimitrispalamidas.com/work/callagent) ([Ελληνικά](https://www.dimitrispalamidas.com/el/work/callagent))
+- **Author:** [Dimitris Palamidas](https://www.dimitrispalamidas.com)
 
-## Stack
+## How It Works
 
-- `apps/web` — Next.js dashboard, auth, KB, Twilio HTTP webhooks
-- `apps/voice` — WebSocket bridge (Twilio Media Streams ↔ OpenAI Realtime)
-- `packages/db` — shared types/helpers
-- `supabase/migrations` — schema, RLS, RAG RPC
+1. Caller dials the organization's Twilio phone number.
+2. `apps/voice` bridges Twilio Media Streams to OpenAI Realtime over WebSockets.
+3. The voice agent retrieves grounded answers from the organization's uploaded knowledge base (Supabase `pgvector` RAG).
+4. When escalation is needed, the call is transferred live to a configured human employee.
 
-## Prerequisites
+## Monorepo Architecture
 
-- Node 20+
-- pnpm
-- Supabase project
-- OpenAI API key (Realtime + embeddings)
-- Twilio account + phone number
-- Public tunnels for local dev (e.g. ngrok): HTTPS for Next.js, WSS for voice
+- `apps/web`: Next.js dashboard, auth, organization settings, knowledge base ingestion (PDF/TXT/MD), and Twilio HTTP webhooks.
+- `apps/voice`: Node.js WebSocket bridge (Twilio Media Streams <-> OpenAI Realtime) designed for long-lived hosts (Fly.io / Railway / VM).
+- `packages/db`: Shared TypeScript database types and helpers.
+- `supabase/migrations`: Multi-tenant schema, Row Level Security (RLS), and RAG RPC functions.
 
-## Setup
+## Local Setup
 
 ```bash
 pnpm install
 cp .env.example .env.local
-# also symlink/copy env for voice if needed:
 cp .env.local .env
 ```
 
-Apply the SQL migration in `supabase/migrations/20260731120000_initial.sql` in the Supabase SQL editor (or via Supabase CLI).
+Apply the SQL migration in `supabase/migrations/20260731120000_initial.sql` in Supabase and fill the required environment variables (Supabase, OpenAI API, Twilio, `VOICE_SERVER_WS_URL`, `NEXT_PUBLIC_APP_URL`, `INTERNAL_API_SECRET`).
 
-Fill env vars from `.env.example`.
+Point your Twilio number voice webhook to:
 
-### Twilio
-
-Point the phone number voice webhook to:
-
-```
+```text
 POST https://YOUR_PUBLIC_WEB_URL/api/twilio/voice
 ```
 
-Set:
-
-```
-VOICE_SERVER_WS_URL=wss://YOUR_PUBLIC_VOICE_HOST/media-stream
-NEXT_PUBLIC_APP_URL=https://YOUR_PUBLIC_WEB_URL
-INTERNAL_API_SECRET=long-random-string
-```
-
-## Develop
+Run both services locally:
 
 ```bash
-# terminal 1
 pnpm dev:web
-
-# terminal 2
 pnpm dev:voice
 ```
 
-Dashboard: [http://localhost:3000](http://localhost:3000)
-
-## Product flow
-
-1. Sign up / log in
-2. Create an organization
-3. Settings → bind Twilio number (E.164)
-4. Knowledge base → upload PDF/TXT/MD
-5. Employees → add transfer targets
-6. Call the Twilio number
-
-## Deploy notes
-
-- `apps/web` can deploy to Vercel
-- `apps/voice` needs a long-lived Node host (Fly.io / Railway / VM) because of WebSockets
-- Keep `INTERNAL_API_SECRET` identical on web and voice
-- Voice service calls Next.js internal APIs for KB search + transfer
-
-## Monorepo scripts
+## Scripts
 
 ```bash
-pnpm dev          # web + voice
-pnpm dev:web
-pnpm dev:voice
-pnpm build
+pnpm dev        # Run web + voice in parallel
+pnpm dev:web    # Run Next.js dashboard only
+pnpm dev:voice  # Run WebSocket voice bridge only
+pnpm build      # Build shared db package, web, and voice
 ```
